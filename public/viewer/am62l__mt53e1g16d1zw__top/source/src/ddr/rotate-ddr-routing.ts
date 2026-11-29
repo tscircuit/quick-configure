@@ -18,35 +18,47 @@ export function rotateDdrRouting(
   const matrix = rotateDEG(degrees)
   const point = <T extends { x: number; y: number }>(p: T): T => {
     const rotated = applyToPoint(matrix, p)
+    const rawX =
+      precision === undefined
+        ? rotated.x
+        : Number(rotated.x.toFixed(precision))
+    const rawY =
+      precision === undefined
+        ? rotated.y
+        : Number(rotated.y.toFixed(precision))
     return {
       ...p,
-      x:
-        precision === undefined
-          ? rotated.x
-          : Number(rotated.x.toFixed(precision)),
-      y:
-        precision === undefined
-          ? rotated.y
-          : Number(rotated.y.toFixed(precision)),
+      x: rawX + 0,
+      y: rawY + 0,
     }
   }
   const corners = [
     point({ x: input.bounds.minX, y: input.bounds.minY }),
+    point({ x: input.bounds.minX, y: input.bounds.maxY }),
+    point({ x: input.bounds.maxX, y: input.bounds.minY }),
     point({ x: input.bounds.maxX, y: input.bounds.maxY }),
   ]
   return {
     ...input,
+    ...(input.outline ? { outline: input.outline.map(point) } : {}),
     bounds: {
-      minX: Math.min(...corners.map((p) => p.x)),
-      maxX: Math.max(...corners.map((p) => p.x)),
-      minY: Math.min(...corners.map((p) => p.y)),
-      maxY: Math.max(...corners.map((p) => p.y)),
+      minX: Math.min(...corners.map((p) => p.x)) + 0,
+      maxX: Math.max(...corners.map((p) => p.x)) + 0,
+      minY: Math.min(...corners.map((p) => p.y)) + 0,
+      maxY: Math.max(...corners.map((p) => p.y)) + 0,
     },
     obstacles: input.obstacles.map((obstacle) => ({
       ...obstacle,
       center: point(obstacle.center),
       width: Math.abs(degrees) % 180 === 90 ? obstacle.height : obstacle.width,
       height: Math.abs(degrees) % 180 === 90 ? obstacle.width : obstacle.height,
+      ...("ccwRotationDegrees" in obstacle &&
+      typeof obstacle.ccwRotationDegrees === "number"
+        ? {
+            ccwRotationDegrees:
+              (((obstacle.ccwRotationDegrees + degrees) % 360) + 360) % 360,
+          }
+        : {}),
     })),
     connections: input.connections.map((connection) => ({
       ...connection,
